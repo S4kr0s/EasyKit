@@ -87,19 +87,11 @@ For full app wiring — Info.plist keys, `AboutWindow`, `Diagnostics`, `AppUpdat
 
 ## Design tokens
 
-EasyKit implements the **Mac Utility Line** design system, documented in [design/Mac Utility Line/README.md](design/Mac%20Utility%20Line/README.md). Neutral graphite surfaces, monochrome chrome, data series colours (`series1`–`series5`), state colours (`live`, `warn`, `danger`), radii, spacing, and typography all come from a single source file: [design/Mac Utility Line/tokens.json](design/Mac%20Utility%20Line/tokens.json).
-
-Running the token generator updates both the SwiftUI constants and the CSS reference:
-
-```bash
-python3 Scripts/generate_tokens.py
-```
-
-This writes `Sources/EasyKit/Tokens.swift` (`EasyTokens`) and `design/Mac Utility Line/tokens.css`. The full token reference lives in [design/Mac Utility Line/api/tokens.md](design/Mac%20Utility%20Line/api/tokens.md).
+EasyKit follows the **Mac Utility Line** design: neutral graphite surfaces, monochrome chrome, data series colours (`series1`–`series5`), state colours (`live`, `warn`, `danger`), radii, spacing and typography. All of them are constants in [Sources/EasyKit/Tokens.swift](Sources/EasyKit/Tokens.swift) (`EasyTokens`), so apps never hard-code a colour or size.
 
 ## Previews
 
-The components appear together in the Light and Dark gallery previews in [Sources/EasyKit/Previews.swift](Sources/EasyKit/Previews.swift), and there are per-component guidelines, API notes, and standalone HTML previews under `design/Mac Utility Line/components/` and `design/Mac Utility Line/api/`. You can also build and run [Examples/MenuBarDemo](Examples/MenuBarDemo) to test the menu-bar panel, About window, diagnostics, and Sparkle integration end to end.
+The components appear together in the Light and Dark gallery previews in [Sources/EasyKit/Previews.swift](Sources/EasyKit/Previews.swift). You can also build and run [Examples/MenuBarDemo](Examples/MenuBarDemo) to test the menu-bar panel, About window, diagnostics, and Sparkle integration end to end.
 
 ![EasyKit component gallery in light mode](docs/images/2-gallery-light.jpg)
 *The same component gallery in light mode.*
