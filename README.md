@@ -9,34 +9,47 @@ Building a handful of small menu-bar utilities quickly turns into copy-pasting t
 ![EasyKit component gallery in dark mode showing a menu-bar panel with status chip, ring gauges and mixer slider alongside Power and Audio dashboard cards](docs/images/1-gallery.jpg)
 *The component gallery in dark mode: a menu-bar panel on the left, dashboard and audio cards on the right.*
 
-## Components
+## What's inside
 
-EasyKit splits into two SwiftPM library products. Link `EasyKit` on its own with zero third-party dependencies, and add `EasyUpdater` only when an app needs Sparkle updates.
+EasyKit has two SwiftPM library products. `EasyKit` has no third-party dependencies; add `EasyUpdater` only when an app needs Sparkle updates.
 
-### Surfaces & data views
+### Surfaces and data views
 
-- **`Panel` & `FloatingPanelController`** — Borderless menu-bar panel with Liquid Glass on macOS 26, `NSVisualEffectView` on macOS 15, and an opaque fallback when Reduce Transparency is on. Handles anchoring, outside clicks, Escape, Space changes, and `⌘,` / `⌘Q`.
-- **`DashboardCard` & `Tile`** — Opaque cards for main windows (`surfaceCard`) and translucent wells for glass panels (`surfaceTile`), with optional navigation chevrons and trailing controls.
-- **`StatusChip`** — Compact capsule status pill for neutral, live, warning, and danger states.
-- **`RingGauge` & `Sparkline`** — Animated circular percentage gauges (small and large) and single- or dual-series line charts with optional area fill.
-- **`Meter`** — Horizontal bar or 12-segment vertical LED level meter with peak hold and `-6 dB` / `-1 dB` warning and clip thresholds.
+- **`Panel` and `FloatingPanelController`**: borderless menu bar panel with Liquid Glass on macOS 26, `NSVisualEffectView` on macOS 15, and an opaque fallback when Reduce Transparency is on. Handles anchoring, outside clicks, Escape, Space changes, and ⌘, / ⌘Q.
+- **`DashboardCard` and `Tile`**: opaque cards for main windows and translucent wells for glass panels, with optional navigation chevrons and trailing controls.
+- **`StatusChip`**: a capsule status pill for neutral, live, warning and danger states.
+- **`RingGauge` and `Sparkline`**: animated circular percentage gauges (small and large) and single- or dual-series line charts with optional area fill.
+- **`Meter`**: horizontal bar or 12-segment vertical LED level meter with peak hold and −6 dB / −1 dB warning and clip thresholds.
 
-### Audio & hardware controls
+### Audio and hardware controls
 
-- **`MixerVolumeSlider`** — 0–200 % volume slider with a unity tick at 100 %, warning tint above unity, and a live signal meter inside the groove.
-- **`Fader`, `Knob` & `ToggleButton`** — Vertical dB fader with metallic cap and readout, rotary knob (unipolar or bipolar pan, Option-drag for fine control), and lit hardware toggle buttons with optional confirmation dialogs for hazardous switches like 48V phantom power.
+- **`MixerVolumeSlider`**: 0–200 % volume slider with a unity tick at 100 %, a warning tint above unity and a live signal meter in the groove.
+- **`Fader`, `Knob` and `ToggleButton`**: vertical dB fader with readout, rotary knob (unipolar, or bipolar for pan; Option-drag for fine control), and lit toggle buttons with an optional confirmation for hazardous switches like +48V phantom power.
 
 ![Close-up of EasyKit audio components including a dB fader, segmented LED meter, pan knob, 48V toggle, ring gauge, and dual-series sparkline](docs/images/3-audio.jpg)
-*Audio controls: dB fader, 12-segment peak-hold meter, bipolar pan knob, 48V toggle, large ring gauge, and paired sparkline.*
+*Audio controls: dB fader, 12-segment peak-hold meter, bipolar pan knob, 48V toggle, large ring gauge and a two-series sparkline.*
 
-### Shared app chrome & updater (1.0.0)
+### App chrome
 
-- **`MetricFormat` & `L10n`** — Locale-aware formatting for `%`, `°C`, `W`, `GB`, `dB`, narrow durations, and byte rates, plus built-in English and German strings without needing a resource bundle.
-- **`AboutWindow`, `AppVersion` & `Diagnostics`** — Shared About window with optional Acknowledgements (`THIRD_PARTY_NOTICES.md`) and support links, bundle version helpers, and a "Copy Diagnostics" helper that redacts personal paths and identifiers before copying a plain-text report to the clipboard.
-- **`LegacyMigration`** — First-launch helper for moving preferences, folders, and login items when an app changes bundle ID.
-- **`EasyUpdater`** — Thin wrapper around Sparkle 2 (`AppUpdater`, `UpdateSettings`, `CheckForUpdatesButton`) with system profiling turned off. EasyKit itself makes no network requests; `EasyUpdater` contacts only the app's own update feed, and diagnostics are copied locally and never sent.
+- **`EasyTokens`**: the **Mac Utility Line** design as constants: graphite surfaces, monochrome chrome, data series colours (`series1`–`series5`), state colours (`live`, `warn`, `danger`), radii, spacing and typography. Apps never hard-code a colour or size.
+- **`MetricFormat`**: locale-aware formatting for %, °C, W, GB, dB, short durations and byte rates.
+- **`EasyLanguage`**: EasyKit's own labels come in English and German without a resource bundle; `EasyLanguage` picks the app's UI language, so an English-only app never shows German labels.
+- **`AboutView`, `AboutInfo` and `SupportLink`**: the shared About window with optional Acknowledgements (`THIRD_PARTY_NOTICES.md`) and support links; `AboutWindow.menuItem` adds it to a menu.
+- **`AppVersion` and `Diagnostics`**: bundle version helpers, and **Copy Diagnostics** (`CopyDiagnosticsButton`, `Diagnostics.menuItem`), which removes personal paths and identifiers before it copies a plain-text report to the clipboard.
+- **`LegacyMigration`**: first-launch helper that moves preferences, folders and login items when an app changes its bundle ID.
 
-## Installation
+### EasyUpdater
+
+- **`AppUpdater`**: a thin wrapper around Sparkle 2 with system profiling turned off.
+- **`CheckForUpdatesButton` and `UpdateSettings`**: the **Check for Updates…** button and the settings section for automatic checks.
+- **`Scripts/embed-sparkle.sh`**: embeds and signs Sparkle.framework in an app bundle from a `build.sh`.
+
+## Use it
+
+### Requirements
+
+- macOS 15 or later
+- Swift 6 (Xcode 26 or later)
 
 Add EasyKit to your `Package.swift`:
 
@@ -83,45 +96,38 @@ struct StatusPanel: View {
 }
 ```
 
-For full app wiring — Info.plist keys, `AboutWindow`, `Diagnostics`, `AppUpdater`, and embedding/signing Sparkle in a `build.sh` script — see [docs/INTEGRATION.md](docs/INTEGRATION.md) and the runnable sample in [Examples/MenuBarDemo](Examples/MenuBarDemo).
+For the full app wiring (Info.plist keys, About window, diagnostics, `AppUpdater`, and embedding and signing Sparkle in `build.sh`), see [docs/INTEGRATION.md](docs/INTEGRATION.md) and the runnable sample app in [Examples/MenuBarDemo](Examples/MenuBarDemo).
 
-## Design tokens
+## Privacy
 
-EasyKit follows the **Mac Utility Line** design: neutral graphite surfaces, monochrome chrome, data series colours (`series1`–`series5`), state colours (`live`, `warn`, `danger`), radii, spacing and typography. All of them are constants in [Sources/EasyKit/Tokens.swift](Sources/EasyKit/Tokens.swift) (`EasyTokens`), so apps never hard-code a colour or size.
+- **EasyKit** makes no network connections.
+- **EasyUpdater** contacts only the host of the app's own update feed (`SUFeedURL`) and the update downloads that feed points to. It sends no system profile.
+- **Copy Diagnostics** only puts text on the clipboard; nothing is sent anywhere.
 
-## Previews
+## Used by
 
-The components appear together in the Light and Dark gallery previews in [Sources/EasyKit/Previews.swift](Sources/EasyKit/Previews.swift). You can also build and run [Examples/MenuBarDemo](Examples/MenuBarDemo) to test the menu-bar panel, About window, diagnostics, and Sparkle integration end to end.
+[EasyMove](https://github.com/S4kr0s/EasyMove), [EasyVolume](https://github.com/S4kr0s/EasyVolume), [EasyDisplaySwitcher](https://github.com/S4kr0s/EasyDisplaySwitcher), [EasyVirtualAudio](https://github.com/S4kr0s/EasyVirtualAudio), [EasyMacDSP](https://github.com/S4kr0s/EasyMacDSP) and [EasyUnquarantine](https://github.com/S4kr0s/EasyUnquarantine).
 
-![EasyKit component gallery in light mode](docs/images/2-gallery-light.jpg)
-*The same component gallery in light mode.*
-
-## Requirements
-
-- macOS 15 or later
-- Swift 6 / Xcode 26 or later
-
-## Building from source
+## Develop
 
 ```bash
 swift build
 swift test
 ```
 
-Other scripts in `Scripts/`:
+All components appear together in the light and dark gallery previews in [Sources/EasyKit/Previews.swift](Sources/EasyKit/Previews.swift). Build and run [Examples/MenuBarDemo](Examples/MenuBarDemo) to try the menu bar panel, About window, diagnostics and Sparkle updates end to end. `Scripts/check-integration.sh` and `Scripts/check-update.sh` check the demo's packaging, signing and a local Sparkle update (pass `--identity "Developer ID Application: …"`).
 
-- `python3 Scripts/reference_rings.py` — refresh ring gauge reference PNGs (requires Chrome and Pillow).
-- `Scripts/check-integration.sh` and `Scripts/check-update.sh` — verify `Examples/MenuBarDemo` packaging, signing, and local Sparkle update flow (pass `--identity "Developer ID Application: …"`).
+![EasyKit component gallery in light mode](docs/images/2-gallery-light.jpg)
+*The same gallery in light mode.*
 
-## Used by
+## Contributing
 
-EasyKit powers the UI, formatting, and updater across the Easy macOS apps: [EasyMove](https://github.com/S4kr0s/EasyMove), [EasyVolume](https://github.com/S4kr0s/EasyVolume), [EasyDisplaySwitcher](https://github.com/S4kr0s/EasyDisplaySwitcher), [EasyVirtualAudio](https://github.com/S4kr0s/EasyVirtualAudio), [EasyMacDSP](https://github.com/S4kr0s/EasyMacDSP), [EasyUnquarantine](https://github.com/S4kr0s/EasyUnquarantine), and [EasyLauncher](https://github.com/S4kr0s/EasyLauncher).
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; EasyKit is shared by several apps, so changes should help more than one of them. For security issues see [SECURITY.md](SECURITY.md).
 
-## Credits, support & license
+## Credits & license
 
-Made by Sakros — [sakros.de](https://sakros.de).
-
-`EasyUpdater` builds on [Sparkle 2](https://sparkle-project.org); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party licenses.
+Made by **Sakros** ([sakros.de](https://sakros.de)).
+`EasyUpdater` builds on [Sparkle 2](https://sparkle-project.org); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 <!-- Support: add GitHub Sponsors and Ko-fi links here once they exist. -->
 
