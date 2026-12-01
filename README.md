@@ -110,7 +110,6 @@ swift test
 
 Other scripts in `Scripts/`:
 
-- `python3 Scripts/generate_tokens.py` — regenerate `Tokens.swift` and `tokens.css` after editing `tokens.json`.
 - `python3 Scripts/reference_rings.py` — refresh ring gauge reference PNGs (requires Chrome and Pillow).
 - `Scripts/check-integration.sh` and `Scripts/check-update.sh` — verify `Examples/MenuBarDemo` packaging, signing, and local Sparkle update flow (pass `--identity "Developer ID Application: …"`).
 
