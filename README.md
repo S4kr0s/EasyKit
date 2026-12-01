@@ -33,7 +33,7 @@ EasyKit has two SwiftPM library products. `EasyKit` has no third-party dependenc
 
 - **`EasyTokens`**: the **Mac Utility Line** design as constants: graphite surfaces, monochrome chrome, data series colours (`series1`–`series5`), state colours (`live`, `warn`, `danger`), radii, spacing and typography. Apps never hard-code a colour or size.
 - **`MetricFormat`**: locale-aware formatting for %, °C, W, GB, dB, short durations and byte rates.
-- **`EasyLanguage`**: built-in English and German strings for the shared chrome, without a resource bundle.
+- **`EasyLanguage`**: EasyKit's own labels come in English and German without a resource bundle; `EasyLanguage` picks the app's UI language, so an English-only app never shows German labels.
 - **`AboutView`, `AboutInfo` and `SupportLink`**: the shared About window with optional Acknowledgements (`THIRD_PARTY_NOTICES.md`) and support links; `AboutWindow.menuItem` adds it to a menu.
 - **`AppVersion` and `Diagnostics`**: bundle version helpers, and **Copy Diagnostics** (`CopyDiagnosticsButton`, `Diagnostics.menuItem`), which removes personal paths and identifiers before it copies a plain-text report to the clipboard.
 - **`LegacyMigration`**: first-launch helper that moves preferences, folders and login items when an app changes its bundle ID.
