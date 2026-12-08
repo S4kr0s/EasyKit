@@ -1,12 +1,12 @@
 id: easykit.consumer
 name: Build and verify MenuBarDemo
 kind: e2e
-# trigger off until green: not run, needs Xcode (Mac mini reserved, 7 Dec)
+# trigger off until green: red on the Mac mini, tix inbox-3954 (the ad hoc signed demo cannot load Sparkle)
 # Ad hoc signature only: without a Developer ID identity the script prints INFO and skips the --release build,
 # Gatekeeper and notarization checks, so a green run does not prove the signed release path (that is easykit.update).
 targets: [mac]
-slots: ui
+slots: headless
 setup: []
 runner: {adapter: generic, cwd: ., command: Scripts/check-integration.sh}
 shard: none
-budget: {tests: 25m}
+budget: {tests: 25m, test: 25m}

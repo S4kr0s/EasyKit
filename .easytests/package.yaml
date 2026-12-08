@@ -1,13 +1,15 @@
 id: easykit.package
 name: macOS package tests
 kind: unit
-# trigger off until green: not run, needs Xcode (Mac mini reserved, 7 Dec)
-# macbook (Command Line Tools only) cannot build the package: the CLT lack the SwiftUI macro plugin, so @State fails
-# to compile; XCTest is absent too, the tests are Swift Testing, hence --disable-xctest (also selects one library,
-# so the report is the single easytests.xml). Needs a worker with full Xcode 26 or later.
+# trigger off until the Mac mini is free for triggered runs (decision 2 in the status report)
+# Green on mac-mini-von-philipp (Xcode 27.2): 51 Swift Testing tests, same as the 51 @Test declarations in Tests/.
+# The macbook (Command Line Tools only) cannot build the package: the SwiftUI macro plugin is missing.
+# The tests are Swift Testing, hence --disable-xctest (it also gives one report file). slots: headless because
+# the mac-mini never offered the ui slot while other runs held it; the tests open no window on screen.
+# budget.test is wide on purpose: the mini is shared and the first AboutTests sheet test took over a minute under load.
 targets: [mac]
-slots: ui
+slots: headless
 setup: []
 runner: {adapter: generic, cwd: ., command: swift test --disable-xctest --xunit-output easytests.xml, junit: easytests.xml}
 shard: none
-budget: {tests: 20m}
+budget: {tests: 20m, test: 3m}
