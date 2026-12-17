@@ -5,7 +5,7 @@ import SwiftUI
 import Testing
 @testable import EasyKit
 
-@Suite @MainActor struct AboutTests {
+@Suite(.serialized) @MainActor struct AboutTests {
     let repo = URL(string: "https://github.com/S4kr0s/EasyMove")!
     let version = AppVersion(name: "EasyMove", version: "1.0.0", build: "12", bundleIdentifier: "de.sakros.EasyMove")
 
