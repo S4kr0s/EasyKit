@@ -17,10 +17,8 @@ public struct UpdaterConfiguration: Sendable, Equatable {
         let key = (info["SUPublicEDKey"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !key.isEmpty, let url = URL(string: feed), let scheme = url.scheme?.lowercased(),
               let host = url.host(percentEncoded: false)?.lowercased(), !host.isEmpty else { return nil }
-        let loopback = ["127.0.0.1", "localhost", "::1"].contains(host)
-        guard scheme == "https" || (scheme == "http" && loopback) else { return nil }
-        feedURL = url
-        publicKey = key
+        guard scheme == "https" || (scheme == "http" && ["127.0.0.1", "localhost", "::1"].contains(host)) else { return nil }
+        feedURL = url; publicKey = key
     }
 }
 
@@ -30,21 +28,12 @@ public struct UpdaterConfiguration: Sendable, Equatable {
     var automaticallyChecksForUpdates: Bool { get set }
     var sendsSystemProfile: Bool { get }
     func checkForUpdates()
-    /// Calls `change` whenever `canCheckForUpdates` or `automaticallyChecksForUpdates` changes.
     func observe(_ change: @escaping @MainActor () -> Void)
 }
 
 /// Sparkle 2 for an Easy app: a "Check for Updates…" menu item, the automatic-check setting and the update
-/// alerts. Create one at launch and keep it for the app's lifetime:
-///
-/// ```swift
-/// let updater = AppUpdater()
-/// menu.addItem(updater.makeMenuItem())
-/// ```
-///
-/// It starts Sparkle only when the Info.plist has both `SUFeedURL` and `SUPublicEDKey`, so a development
-/// build without them never shows Sparkle's "updater failed to start" alert; the menu item is then disabled.
-/// No system profile is ever sent.
+/// alerts. Starts Sparkle only when the Info.plist has both `SUFeedURL` and `SUPublicEDKey`, never sends a
+/// system profile, and defers `SPUUpdater.start()` to the next run-loop turn so app launch stays fast.
 @MainActor public final class AppUpdater: ObservableObject {
     /// Nil when this build has no update configuration.
     public let configuration: UpdaterConfiguration?
@@ -64,8 +53,7 @@ public struct UpdaterConfiguration: Sendable, Equatable {
 
     init(configuration: UpdaterConfiguration?, driver: UpdaterDriver?, version: AppVersion) {
         self.configuration = driver == nil ? nil : configuration
-        self.driver = driver
-        self.version = version
+        self.driver = driver; self.version = version
         driver?.observe { [weak self] in self?.refresh() }
         refresh()
     }
@@ -73,8 +61,7 @@ public struct UpdaterConfiguration: Sendable, Equatable {
     /// Whether updates are set up for this build.
     public var isAvailable: Bool { driver != nil }
 
-    /// Sparkle's "automatically check for updates" setting. Sparkle asks the user once on the second launch
-    /// unless the Info.plist sets `SUEnableAutomaticChecks`.
+    /// Sparkle's "automatically check for updates" setting.
     public var automaticallyChecksForUpdates: Bool {
         get { driver?.automaticallyChecksForUpdates ?? false }
         set {
@@ -110,73 +97,76 @@ public struct UpdaterConfiguration: Sendable, Equatable {
         menuItems.forEach { $0.item?.refresh() }
     }
 
-    private struct WeakItem {
-        weak var item: ActionMenuItem?
-    }
+    private struct WeakItem { weak var item: ActionMenuItem? }
 }
 
-/// Sparkle's standard updater with system profiling off and update alerts brought to the front, since every
-/// Easy app is a menu-bar (accessory) app whose scheduled alerts would otherwise open behind other windows.
-@MainActor final class SparkleDriver: NSObject, UpdaterDriver, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
-    private var userDriver: SPUStandardUserDriver!
-    private(set) var updater: SPUUpdater!
+/// Sparkle's standard updater with system profiling off and scheduled update alerts brought to the front.
+@MainActor final class SparkleDriver: UpdaterDriver {
+    let delegate: SparkleDelegate
+    private let userDriver: SPUStandardUserDriver
+    let updater: SPUUpdater
     private var observations: [NSKeyValueObservation] = []
+    private var onChange: (@MainActor () -> Void)?
+    private(set) var hasStarted = false
 
-    /// Sparkle for `bundle`, the same bundle the configuration came from (normally the app's main bundle).
     init(bundle: Bundle) {
-        super.init()
-        userDriver = SPUStandardUserDriver(hostBundle: bundle, delegate: self)
-        updater = SPUUpdater(hostBundle: bundle, applicationBundle: bundle, userDriver: userDriver, delegate: self)
+        let delegate = SparkleDelegate()
+        let userDriver = SPUStandardUserDriver(hostBundle: bundle, delegate: delegate)
+        let updater = SPUUpdater(hostBundle: bundle, applicationBundle: bundle, userDriver: userDriver, delegate: delegate)
         updater.sendsSystemProfile = false
-        do {
-            try updater.start()
-        } catch {
+        self.delegate = delegate; self.userDriver = userDriver; self.updater = updater
+        DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.startIfNeeded() } }
+    }
+
+    func startIfNeeded() {
+        guard !hasStarted else { return }
+        hasStarted = true
+        do { try updater.start() } catch {
             // The menu item stays disabled; a broken build should not greet the user with an alert.
             Logger(subsystem: "de.sakros.EasyKit", category: "updater")
                 .error("Sparkle did not start: \(error.localizedDescription, privacy: .public)")
         }
+        onChange?()
     }
 
     var canCheckForUpdates: Bool { updater.canCheckForUpdates }
     var sendsSystemProfile: Bool { updater.sendsSystemProfile }
-
     var automaticallyChecksForUpdates: Bool {
         get { updater.automaticallyChecksForUpdates }
         set { updater.automaticallyChecksForUpdates = newValue }
     }
 
-    func checkForUpdates() { updater.checkForUpdates() }
+    func checkForUpdates() { startIfNeeded(); updater.checkForUpdates() }
 
     func observe(_ change: @escaping @MainActor () -> Void) {
-        let updater = self.updater!
+        onChange = change
         let notify: @Sendable () -> Void = { DispatchQueue.main.async { MainActor.assumeIsolated { change() } } }
         observations = [
             updater.observe(\.canCheckForUpdates, options: [.new]) { _, _ in notify() },
             updater.observe(\.automaticallyChecksForUpdates, options: [.new]) { _, _ in notify() },
         ]
     }
+}
 
-    // MARK: SPUUpdaterDelegate: no system profile, ever.
-
+/// Non-isolated Sparkle delegate kept separate so `SparkleDriver` holds non-optional constants with zero IUOs.
+final class SparkleDelegate: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
     nonisolated func allowedSystemProfileKeys(for updater: SPUUpdater) -> [String]? { [] }
-
     nonisolated func feedParameters(for updater: SPUUpdater, sendingSystemProfile sendingProfile: Bool) -> [[String: String]] { [] }
-
-    // MARK: SPUStandardUserDriverDelegate: bring scheduled alerts to the front.
-
     nonisolated var supportsGentleScheduledUpdateReminders: Bool { true }
-
-    nonisolated func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool {
-        true
-    }
+    nonisolated func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool { true }
 
     nonisolated func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem,
                                                                state: SPUUserUpdateState) {
-        guard handleShowingUpdate, !state.userInitiated else { return }
-        MainActor.assumeIsolated {
+        bringUpdateAlertToFront(handleShowingUpdate: handleShowingUpdate, userInitiated: state.userInitiated)
+    }
+
+    nonisolated func bringUpdateAlertToFront(handleShowingUpdate: Bool, userInitiated: Bool,
+                                             onActivated: (@MainActor @Sendable () -> Void)? = nil) {
+        guard handleShowingUpdate, !userInitiated else { return }
+        let bringToFront: @MainActor @Sendable () -> Void = {
             NSApplication.shared.activate()
-            // Since macOS 14 a background app may not take focus, so the alert would open behind the active
-            // app. Order Sparkle's window to the front once it exists; the user's focus stays where it was.
+            onActivated?()
+            // Since macOS 14 a background app may not take focus, so order Sparkle's window to the front once it exists.
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     for window in NSApplication.shared.windows where window.isVisible && Self.isSparkleWindow(window) {
@@ -185,9 +175,11 @@ public struct UpdaterConfiguration: Sendable, Equatable {
                 }
             }
         }
+        if Thread.isMainThread { MainActor.assumeIsolated(bringToFront) }
+        else { DispatchQueue.main.async { MainActor.assumeIsolated(bringToFront) } }
     }
 
-    private static func isSparkleWindow(_ window: NSWindow) -> Bool {
+    @MainActor private static func isSparkleWindow(_ window: NSWindow) -> Bool {
         guard let controller = window.windowController else { return false }
         let name = NSStringFromClass(type(of: controller))
         return name.hasPrefix("SU") || name.hasPrefix("SPU")

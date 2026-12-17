@@ -14,7 +14,8 @@ let package = Package(
     targets: [
         .target(name: "EasyKit"),
         .target(name: "EasyUpdater", dependencies: ["EasyKit", .product(name: "Sparkle", package: "Sparkle")]),
-        .testTarget(name: "EasyKitTests", dependencies: ["EasyKit"], resources: [.copy("References"), .copy("Fixtures")]),
-        .testTarget(name: "EasyUpdaterTests", dependencies: ["EasyUpdater", "EasyKit"]),
+        .target(name: "EasyTestSupport", path: "Tests/EasyTestSupport"),
+        .testTarget(name: "EasyKitTests", dependencies: ["EasyKit", "EasyTestSupport"], resources: [.copy("References"), .copy("Fixtures")]),
+        .testTarget(name: "EasyUpdaterTests", dependencies: ["EasyUpdater", "EasyKit", "EasyTestSupport"]),
     ]
 )

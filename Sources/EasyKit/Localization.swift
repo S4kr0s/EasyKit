@@ -1,20 +1,15 @@
 import AppKit
-import os
 
 /// The language EasyKit's own strings use: the app's UI language, so an English-only app never shows German
 /// EasyKit labels on a German Mac. The same rule as `MetricFormat.appLocale`.
-///
-/// `Bundle.main.preferredLocalizations` only reports `de` when the app bundle declares German, either with
-/// `CFBundleLocalizations` (`en`, `de`) in its Info.plist or with a `de.lproj` folder. Sparkle's own windows
-/// follow the same rule.
 public enum EasyLanguage {
+    private static let bundleLanguage = Bundle.main.preferredLocalizations.first ?? "en"
+
     /// A language forced for the current task, for tests and previews: `EasyLanguage.$override.withValue("de") { … }`.
     @TaskLocal package static var override: String?
 
     /// The language code EasyKit components use right now, such as `en` or `de`.
-    public static var current: String {
-        override ?? Bundle.main.preferredLocalizations.first ?? "en"
-    }
+    public static var current: String { override ?? bundleLanguage }
 
     /// Whether EasyKit strings come out in German.
     public static var isGerman: Bool { current.lowercased().hasPrefix("de") }
@@ -22,16 +17,9 @@ public enum EasyLanguage {
 
 /// One user-visible EasyKit string in every language EasyKit ships.
 package struct Phrase: Sendable, Hashable {
-    package let en: String
-    package let de: String
-
-    package init(en: String, de: String) {
-        self.en = en
-        self.de = de
-    }
-
+    package let en: String, de: String
+    package init(en: String, de: String) { self.en = en; self.de = de }
     package var text: String { EasyLanguage.isGerman ? de : en }
-
     /// The phrase with `%@` replaced by `argument`.
     package func callAsFunction(_ argument: String) -> String { text.replacingOccurrences(of: "%@", with: argument) }
 }
@@ -90,20 +78,14 @@ package enum L10n {
 
     package init(title: String, keyEquivalent: String = "", enabled: @escaping @MainActor () -> Bool = { true },
                  handler: @escaping @MainActor () -> Void) {
-        self.handler = handler
-        self.enabledCheck = enabled
+        self.handler = handler; self.enabledCheck = enabled
         super.init(title: title, action: #selector(fire), keyEquivalent: keyEquivalent)
-        target = self
-        isEnabled = enabledCheck()
+        target = self; isEnabled = enabledCheck()
     }
 
-    @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
+    @available(*, unavailable) required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     @objc private func fire() { handler() }
-
     /// Re-reads the enabled state, for menus with `autoenablesItems` off.
     package func refresh() { isEnabled = enabledCheck() }
-
     package func validateMenuItem(_ menuItem: NSMenuItem) -> Bool { enabledCheck() }
 }

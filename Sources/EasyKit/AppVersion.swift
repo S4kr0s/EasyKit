@@ -12,10 +12,7 @@ public struct AppVersion: Sendable, Hashable {
     public var bundleIdentifier: String
 
     public init(name: String, version: String, build: String, bundleIdentifier: String) {
-        self.name = name
-        self.version = version
-        self.build = build
-        self.bundleIdentifier = bundleIdentifier
+        self.name = name; self.version = version; self.build = build; self.bundleIdentifier = bundleIdentifier
     }
 
     public init(bundle: Bundle) {
@@ -26,7 +23,8 @@ public struct AppVersion: Sendable, Hashable {
     /// Reads the standard keys; missing ones (a `swift run` build has no Info.plist) fall back to readable values.
     public init(infoDictionary info: [String: Any], fallbackName: String = "App") {
         func value(_ key: String) -> String? {
-            (info[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+            let s = (info[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return s.isEmpty ? nil : s
         }
         name = value("CFBundleDisplayName") ?? value("CFBundleName") ?? value("CFBundleExecutable") ?? fallbackName
         version = value("CFBundleShortVersionString") ?? "0.0.0"
@@ -36,14 +34,8 @@ public struct AppVersion: Sendable, Hashable {
 
     /// The running app's version.
     public static var current: AppVersion { AppVersion(bundle: .main) }
-
     /// `1.0.0 (42)`, or `1.0.0` when the build is missing or equal to the version.
     public var display: String { build.isEmpty || build == version ? version : "\(version) (\(build))" }
-
     /// `EasyMove 1.0.0 (42)`.
     public var nameAndVersion: String { "\(name) \(display)" }
-}
-
-extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

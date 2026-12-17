@@ -8,11 +8,6 @@ import SwiftUI
 /// button on that button's screen, highlights the button while open and closes on an outside click, Escape, focus
 /// loss or a Space change. Closing tears the SwiftUI content down, so live views stop sampling while hidden;
 /// `show` builds a fresh view from `content`.
-///
-/// ```swift
-/// let panel = FloatingPanelController { Panel("EasyVolume", settings: openSettings, quit: quit, hostBacked: true) { … } }
-/// statusItem.button?.action = #selector(togglePanel)   // panel.toggle(relativeTo: statusItem.button!)
-/// ```
 @MainActor
 public final class FloatingPanelController: NSObject, NSWindowDelegate {
     /// Called after the panel closed, for whatever reason.
@@ -24,18 +19,14 @@ public final class FloatingPanelController: NSObject, NSWindowDelegate {
     private var panel: FloatingPanelWindow?
     private var hosting: PanelHostingView?
     private weak var anchor: NSStatusBarButton?
-    private var eventMonitors: [Any] = []
-    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    private let teardown = Teardown()
 
-    public init<Content: View>(@ViewBuilder content: @escaping () -> Content) {
-        makeContent = { AnyView(content()) }
-    }
+    public init<Content: View>(@ViewBuilder content: @escaping () -> Content) { makeContent = { AnyView(content()) } }
 
     public var isShown: Bool { panel?.isVisible ?? false }
+    var activeMonitorCount: Int { teardown.eventMonitors.count + teardown.observers.count }
 
-    public func toggle(relativeTo button: NSStatusBarButton) {
-        if isShown { close() } else { show(relativeTo: button) }
-    }
+    public func toggle(relativeTo button: NSStatusBarButton) { isShown ? close() : show(relativeTo: button) }
 
     public func show(relativeTo button: NSStatusBarButton) {
         if panel != nil { close() }
@@ -44,53 +35,37 @@ public final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.delegate = self
         panel.onCommand = { [weak self] in self?.handle(command: $0, handled: $1) }
         let shape = RoundedRectangle(cornerRadius: EasyTokens.radiusPanel, style: .continuous)
-        let root: AnyView
-        if #available(macOS 26, *), !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
+        let root: AnyView = if #available(macOS 26, *), !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
             // Subtle charcoal scrim lifts pure-black desktops to #202020 while keeping Liquid Glass refraction.
-            // NSGlassEffectView draws its own native specular rim, so skip the extra GlassRim to avoid corner artifacts.
-            root = AnyView(makeContent().background(EasyTokens.glassFill).clipShape(shape))
+            AnyView(makeContent().background(EasyTokens.glassFill).clipShape(shape))
         } else {
-            root = AnyView(makeContent().clipShape(shape).overlay { GlassRim() })
+            AnyView(makeContent().clipShape(shape).overlay { GlassRim() })
         }
         let hosting = PanelHostingView(rootView: root)
-        hosting.wantsLayer = true
-        hosting.layer?.backgroundColor = NSColor.clear.cgColor
-        hosting.layer?.cornerRadius = EasyTokens.radiusPanel
-        hosting.layer?.cornerCurve = .continuous
-        hosting.layer?.masksToBounds = true
+        hosting.clipRounded(EasyTokens.radiusPanel, background: .clear)
         hosting.onIdealSizeChange = { [weak self] in self?.layout() }
-        self.panel = panel
-        self.hosting = hosting
+        self.panel = panel; self.hosting = hosting; teardown.panel = panel; teardown.anchor = button
         installBackdrop()
         layout()
         panel.makeKeyAndOrderFront(nil)
         // The click that opened the panel unhighlights the button on mouse-up; assert it once that has passed.
         button.highlight(true)
-        Task { @MainActor [weak self, weak button] in
-            if self?.anchor === button { button?.highlight(true) }
-        }
+        Task { @MainActor [weak self, weak button] in if self?.anchor === button { button?.highlight(true) } }
         startMonitoring()
     }
 
     public func close() {
         guard let panel else { return }
         self.panel = nil
-        for monitor in eventMonitors { NSEvent.removeMonitor(monitor) }
-        eventMonitors = []
-        for (center, token) in observers { center.removeObserver(token) }
-        observers = []
-        panel.delegate = nil
-        panel.orderOut(nil)
+        teardown.clearMonitors()
+        teardown.panel = nil; teardown.anchor = nil
+        panel.onCommand = nil; panel.delegate = nil; panel.orderOut(nil)
         // Drop the SwiftUI tree so timers and samplers inside it stop while the panel is hidden.
-        hosting?.removeFromSuperview()
-        hosting = nil
+        hosting?.onIdealSizeChange = nil; hosting?.removeFromSuperview(); hosting = nil
         panel.contentView = nil
-        anchor?.highlight(false)
-        anchor = nil
+        anchor?.highlight(false); anchor = nil
         onClose?()
     }
-
-    // MARK: Geometry
 
     /// The panel frame for content of `size` under `anchor` (both in screen coordinates), kept inside
     /// `visibleFrame` (the anchor screen's, below the menu bar) with `margin` to its edges.
@@ -114,8 +89,6 @@ public final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.invalidateShadow()
     }
 
-    // MARK: Material
-
     private func installBackdrop() {
         guard let panel, let hosting else { return }
         hosting.removeFromSuperview()
@@ -127,22 +100,13 @@ public final class FloatingPanelController: NSObject, NSWindowDelegate {
             backdrop.addSubview(hosting)
         } else if #available(macOS 26, *) {
             let glass = NSGlassEffectView()
-            glass.style = .regular
-            glass.cornerRadius = radius
-            glass.tintColor = NSColor(EasyTokens.glassTint)
-            glass.wantsLayer = true
-            glass.layer?.cornerRadius = radius
-            glass.layer?.cornerCurve = .continuous
-            glass.layer?.masksToBounds = true
-            glass.contentView = hosting
+            glass.style = .regular; glass.cornerRadius = radius; glass.tintColor = NSColor(EasyTokens.glassTint)
+            glass.clipRounded(radius); glass.contentView = hosting
             backdrop = glass
         } else {
             let effect = NSVisualEffectView()
-            effect.material = .popover
-            effect.blendingMode = .behindWindow
-            effect.state = .active
-            effect.maskImage = .roundedMask(radius: radius)
-            effect.addSubview(hosting)
+            effect.material = .popover; effect.blendingMode = .behindWindow; effect.state = .active
+            effect.maskImage = .roundedMask(radius: radius); effect.addSubview(hosting)
             backdrop = effect
         }
         backdrop.frame = NSRect(origin: .zero, size: panel.frame.size)
@@ -150,54 +114,45 @@ public final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.contentView = backdrop
     }
 
-    // MARK: Dismissal
-
     private func startMonitoring() {
         let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: clicks, handler: { [weak self] _ in
+        if let g = NSEvent.addGlobalMonitorForEvents(matching: clicks, handler: { [weak self] _ in
             MainActor.assumeIsolated { self?.close() }
-        }) { eventMonitors.append(global) }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: clicks, handler: { [weak self] event in
-            let window = event.window
+        }) { teardown.eventMonitors.append(g) }
+        if let l = NSEvent.addLocalMonitorForEvents(matching: clicks, handler: { [weak self] event in
+            let win = event.window
             MainActor.assumeIsolated {
                 // The status button toggles on its own; closing here would let that click reopen the panel.
-                guard let self, self.panel != nil, !self.belongsToPanel(window), window !== self.anchor?.window
-                else { return }
+                guard let self, self.panel != nil, !self.belongsToPanel(win), win !== self.anchor?.window else { return }
                 self.close()
             }
             return event
-        }) { eventMonitors.append(local) }
-        if let keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
+        }) { teardown.eventMonitors.append(l) }
+        if let k = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
             guard event.keyCode == 53 else { return event }
-            let window = event.window
+            let win = event.window
             let escaped = MainActor.assumeIsolated {
-                // Escape in a sheet or popover the panel opened cancels that, not the whole panel.
-                guard let self, let panel = self.panel, window === panel, panel.attachedSheet == nil else { return false }
-                self.close()
-                return true
+                guard let self, let panel = self.panel, win === panel, panel.attachedSheet == nil else { return false }
+                self.close(); return true
             }
             return escaped ? nil : event
-        }) { eventMonitors.append(keys) }
-        let workspace = NSWorkspace.shared.notificationCenter
-        for (center, name) in [(workspace, NSWorkspace.activeSpaceDidChangeNotification),
-                               (NotificationCenter.default, NSApplication.didChangeScreenParametersNotification)] {
-            observers.append((center, center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.close() }
+        }) { teardown.eventMonitors.append(k) }
+        let ws = NSWorkspace.shared.notificationCenter
+        let notifications: [(NotificationCenter, Notification.Name, @MainActor (FloatingPanelController) -> Void)] = [
+            (ws, NSWorkspace.activeSpaceDidChangeNotification, { $0.close() }),
+            (NotificationCenter.default, NSApplication.didChangeScreenParametersNotification, { $0.close() }),
+            (ws, NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, { $0.installBackdrop() }),
+        ]
+        for (center, name, action) in notifications {
+            teardown.observers.append((center, center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if let self { action(self) } }
             }))
         }
-        observers.append((workspace, workspace.addObserver(
-            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.installBackdrop() }
-        }))
     }
 
     private func belongsToPanel(_ window: NSWindow?) -> Bool {
-        var window = window
-        while let current = window {
-            if current === panel { return true }
-            window = current.parent ?? current.sheetParent
-        }
+        var current = window
+        while let w = current { if w === panel { return true }; current = w.parent ?? w.sheetParent }
         return false
     }
 
@@ -212,34 +167,56 @@ public final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     private func handle(command: FloatingPanelWindow.Command, handled: Bool) {
         switch command {
-        case .settings:
-            if !handled { onSettings?() }
-            close()
-        case .quit:
-            if !handled { NSApp.terminate(nil) }
+        case .settings: if !handled { onSettings?() }; close()
+        case .quit: if !handled { NSApp.terminate(nil) }
+        }
+    }
+
+    /// Removes monitors, observers and any open window even if the controller is deallocated while shown.
+    private final class Teardown: @unchecked Sendable {
+        var eventMonitors: [Any] = []
+        var observers: [(NotificationCenter, NSObjectProtocol)] = []
+        weak var panel: FloatingPanelWindow?
+        weak var anchor: NSStatusBarButton?
+
+        func clearMonitors() {
+            let monitors = eventMonitors, tokens = observers
+            eventMonitors = []; observers = []
+            for (center, token) in tokens { center.removeObserver(token) }
+            guard !monitors.isEmpty else { return }
+            nonisolated(unsafe) let list = monitors
+            Self.runOnMain { for m in list { NSEvent.removeMonitor(m) } }
+        }
+
+        deinit {
+            clearMonitors()
+            let openPanel = panel, openAnchor = anchor
+            guard openPanel != nil || openAnchor != nil else { return }
+            Self.runOnMain {
+                openPanel?.onCommand = nil; openPanel?.delegate = nil
+                openPanel?.orderOut(nil); openPanel?.contentView = nil
+                openAnchor?.highlight(false)
+            }
+        }
+
+        private static func runOnMain(_ work: @escaping @MainActor @Sendable () -> Void) {
+            if Thread.isMainThread { MainActor.assumeIsolated(work) }
+            else { DispatchQueue.main.async { MainActor.assumeIsolated(work) } }
         }
     }
 }
 
 private final class FloatingPanelWindow: NSPanel {
     enum Command { case settings, quit }
-    /// The command and whether the content already handled it through its own key equivalent.
     var onCommand: ((Command, Bool) -> Void)?
 
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: EasyTokens.panelWidth, height: 100),
-                   styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
-                   backing: .buffered, defer: true)
+                   styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: true)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        level = .statusBar
-        isOpaque = false
-        backgroundColor = .clear
-        hasShadow = true
-        isFloatingPanel = true
-        hidesOnDeactivate = false
-        isReleasedWhenClosed = false
-        isMovable = false
-        animationBehavior = .utilityWindow
+        level = .statusBar; isOpaque = false; backgroundColor = .clear; hasShadow = true
+        isFloatingPanel = true; hidesOnDeactivate = false; isReleasedWhenClosed = false
+        isMovable = false; animationBehavior = .utilityWindow
     }
 
     // Borderless windows refuse key status by default; without it Escape, ⌘, and ⌘Q never arrive.
@@ -264,39 +241,32 @@ private final class PanelHostingView: NSHostingView<AnyView> {
     var onIdealSizeChange: (() -> Void)?
     private var lastIdealSize = CGSize.zero
 
-    required init(rootView: AnyView) {
-        super.init(rootView: rootView)
-        sizingOptions = [.intrinsicContentSize]
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init(rootView: AnyView) { super.init(rootView: rootView); sizingOptions = [.intrinsicContentSize] }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     override func layout() {
         super.layout()
         let ideal = intrinsicContentSize
         guard ideal != lastIdealSize else { return }
         lastIdealSize = ideal
-        // Resize outside this layout pass.
         Task { @MainActor [weak self] in self?.onIdealSizeChange?() }
     }
 }
 
 /// Opaque `surfacePanel` for Reduce Transparency, re-resolved when the appearance changes.
 private final class SolidBackdrop: NSView {
-    init(radius: CGFloat) {
-        super.init(frame: .zero)
-        wantsLayer = true
-        layer?.cornerRadius = radius
-        layer?.cornerCurve = .continuous
-        layer?.masksToBounds = true
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
+    init(radius: CGFloat) { super.init(frame: .zero); clipRounded(radius) }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() { layer?.backgroundColor = NSColor(EasyTokens.surfacePanel).cgColor }
+}
+
+private extension NSView {
+    func clipRounded(_ radius: CGFloat, background: NSColor? = nil) {
+        wantsLayer = true
+        if let background { layer?.backgroundColor = background.cgColor }
+        layer?.cornerRadius = radius; layer?.cornerCurve = .continuous; layer?.masksToBounds = true
+    }
 }
 
 /// The 1 px specular top rim and 0.5 px hairline that sit on every glass surface.
@@ -316,9 +286,7 @@ private extension NSImage {
     static func roundedMask(radius: CGFloat) -> NSImage {
         let edge = radius * 2 + 1
         let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
-            return true
+            NSColor.black.setFill(); NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill(); return true
         }
         image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
         image.resizingMode = .stretch

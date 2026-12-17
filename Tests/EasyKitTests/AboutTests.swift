@@ -1,4 +1,5 @@
 import AppKit
+import EasyTestSupport
 import Foundation
 import SwiftUI
 import Testing
@@ -148,5 +149,34 @@ import Testing
         #expect(third === first)
         #expect(third.title == L10n.about("EasyVolume"))
         first.close()
+        #expect(AboutWindow.currentWindow == nil, "closing drops the static window reference")
+        #expect(first.contentViewController == nil, "closing releases the hosting controller")
+        let reopened = AboutWindow.makeWindow(info, icon: nil)
+        #expect(reopened !== first, "opening again builds a fresh window")
+        reopened.close()
+    }
+
+    @Test func loadsBundledNoticesLazilyAndCachesDiskReads() throws {
+        let fixtures = try #require(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
+        let root = FileManager.default.temporaryDirectory.appending(path: "LazyNotices \(UUID().uuidString)")
+        let app = root.appending(path: "Lazy.app")
+        try FileManager.default.createDirectory(at: app.appending(path: "Contents/Resources"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "test.lazy.\(UUID().uuidString)",
+                                                              "CFBundlePackageType": "APPL"], format: .xml, options: 0)
+            .write(to: app.appending(path: "Contents/Info.plist"))
+        try FileManager.default.copyItem(at: fixtures.appending(path: "THIRD_PARTY_NOTICES.md"),
+                                         to: app.appending(path: "Contents/Resources/THIRD_PARTY_NOTICES.md"))
+        let bundle = try #require(Bundle(url: app))
+
+        let readsBefore = AboutInfo.noticesDiskReadCount
+        let info = AboutInfo(license: "MIT", repository: repo, version: version, bundledIn: bundle)
+        #expect(AboutInfo.noticesDiskReadCount == readsBefore, "init never reads THIRD_PARTY_NOTICES.md")
+        #expect(info.hasNotices, "Acknowledgements presence check uses metadata without reading contents")
+        #expect(AboutInfo.noticesDiskReadCount == readsBefore)
+        #expect(info.notices?.contains("Sparkle") == true)
+        #expect(AboutInfo.noticesDiskReadCount == readsBefore + 1, "first open reads disk once")
+        #expect(info.notices?.contains("Sparkle") == true)
+        #expect(AboutInfo.noticesDiskReadCount == readsBefore + 1, "subsequent opens use cached text")
     }
 }

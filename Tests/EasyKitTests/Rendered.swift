@@ -38,10 +38,3 @@ import SwiftUI
 @MainActor func testPasteboard() -> NSPasteboard {
     NSPasteboard(name: NSPasteboard.Name("EasyKitTests.\(UUID().uuidString)"))
 }
-
-/// Chooses the menu item the way a click does: AppKit validates it, then sends its action to its target.
-@MainActor func choose(_ item: NSMenuItem) {
-    guard item.isEnabled, let action = item.action else { return }
-    if let validator = item.target as? NSMenuItemValidation, !validator.validateMenuItem(item) { return }
-    NSApplication.shared.sendAction(action, to: item.target, from: item)
-}

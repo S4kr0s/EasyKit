@@ -2,251 +2,76 @@
 import SwiftUI
 
 public enum EasyTokens {
-    public static let surfaceWindow = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 21.0 / 255, green: 21.0 / 255, blue: 21.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 245.0 / 255, green: 245.0 / 255, blue: 245.0 / 255, alpha: 1)
-    })
-    public static let surfaceCard = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 30.0 / 255, green: 30.0 / 255, blue: 30.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 1)
-    })
-    public static let surfaceCardHover = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 37.0 / 255, green: 37.0 / 255, blue: 37.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 247.0 / 255, green: 247.0 / 255, blue: 247.0 / 255, alpha: 1)
-    })
-    public static let surfacePanel = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 28.0 / 255, green: 28.0 / 255, blue: 28.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 242.0 / 255, green: 242.0 / 255, blue: 242.0 / 255, alpha: 1)
-    })
-    public static let glassFill = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 38.0 / 255, green: 38.0 / 255, blue: 38.0 / 255, alpha: 0.62)
-            : NSColor(srgbRed: 248.0 / 255, green: 248.0 / 255, blue: 248.0 / 255, alpha: 0.64)
-    })
-    public static let glassTint = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 52.0 / 255, green: 52.0 / 255, blue: 52.0 / 255, alpha: 0.75)
-            : NSColor(srgbRed: 248.0 / 255, green: 248.0 / 255, blue: 248.0 / 255, alpha: 0.72)
-    })
-    public static let glassHighlight = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.24)
-            : NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.9)
-    })
-    public static let glassStroke = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.14)
-            : NSColor(srgbRed: 0.0 / 255, green: 0.0 / 255, blue: 0.0 / 255, alpha: 0.1)
-    })
-    public static let surfaceTile = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.06)
-            : NSColor(srgbRed: 0.0 / 255, green: 0.0 / 255, blue: 0.0 / 255, alpha: 0.04)
-    })
-    public static let surfaceTileHover = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.11)
-            : NSColor(srgbRed: 0.0 / 255, green: 0.0 / 255, blue: 0.0 / 255, alpha: 0.08)
-    })
-    public static let surfaceControl = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.2)
-            : NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 1)
-    })
-    public static let controlShade = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.1)
-            : NSColor(srgbRed: 240.0 / 255, green: 240.0 / 255, blue: 240.0 / 255, alpha: 1)
-    })
-    public static let groove = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.0 / 255, green: 0.0 / 255, blue: 0.0 / 255, alpha: 0.4)
-            : NSColor(srgbRed: 0.0 / 255, green: 0.0 / 255, blue: 0.0 / 255, alpha: 0.13)
-    })
-    public static let track = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.13)
-            : NSColor(srgbRed: 0.0 / 255, green: 0.0 / 255, blue: 0.0 / 255, alpha: 0.1)
-    })
-    public static let knob = Color(nsColor: NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 1))
-    public static let knobShade = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 220.0 / 255, green: 220.0 / 255, blue: 220.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 226.0 / 255, green: 226.0 / 255, blue: 226.0 / 255, alpha: 1)
-    })
-    public static let hairline = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.08)
-            : NSColor(srgbRed: 0.0 / 255, green: 0.0 / 255, blue: 0.0 / 255, alpha: 0.08)
-    })
-    public static let hairlineStrong = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.14)
-            : NSColor(srgbRed: 0.0 / 255, green: 0.0 / 255, blue: 0.0 / 255, alpha: 0.14)
-    })
-    public static let ink = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 242.0 / 255, green: 242.0 / 255, blue: 242.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 26.0 / 255, green: 26.0 / 255, blue: 26.0 / 255, alpha: 1)
-    })
-    public static let inkSecondary = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 150.0 / 255, green: 150.0 / 255, blue: 150.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 102.0 / 255, green: 102.0 / 255, blue: 102.0 / 255, alpha: 1)
-    })
-    public static let inkDisabled = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 99.0 / 255, green: 99.0 / 255, blue: 99.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 166.0 / 255, green: 166.0 / 255, blue: 166.0 / 255, alpha: 1)
-    })
-    public static let accent = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 10.0 / 255, green: 132.0 / 255, blue: 255.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 0.0 / 255, green: 122.0 / 255, blue: 255.0 / 255, alpha: 1)
-    })
-    public static let accentGloss = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 79.0 / 255, green: 166.0 / 255, blue: 255.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 74.0 / 255, green: 158.0 / 255, blue: 255.0 / 255, alpha: 1)
-    })
-    public static let accentText = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 74.0 / 255, green: 163.0 / 255, blue: 255.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 0.0 / 255, green: 98.0 / 255, blue: 204.0 / 255, alpha: 1)
-    })
-    public static let onAccent = Color(nsColor: NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 1))
-    public static let live = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 52.0 / 255, green: 199.0 / 255, blue: 89.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 26.0 / 255, green: 122.0 / 255, blue: 51.0 / 255, alpha: 1)
-    })
-    public static let warn = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 229.0 / 255, green: 154.0 / 255, blue: 56.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 163.0 / 255, green: 86.0 / 255, blue: 0.0 / 255, alpha: 1)
-    })
-    public static let danger = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 229.0 / 255, green: 83.0 / 255, blue: 75.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 196.0 / 255, green: 23.0 / 255, blue: 12.0 / 255, alpha: 1)
-    })
-    public static let series1 = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 79.0 / 255, green: 163.0 / 255, blue: 227.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 0.0 / 255, green: 105.0 / 255, blue: 159.0 / 255, alpha: 1)
-    })
-    public static let series2 = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 138.0 / 255, green: 140.0 / 255, blue: 245.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 82.0 / 255, green: 84.0 / 255, blue: 196.0 / 255, alpha: 1)
-    })
-    public static let series3 = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 74.0 / 255, green: 184.0 / 255, blue: 168.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 14.0 / 255, green: 122.0 / 255, blue: 109.0 / 255, alpha: 1)
-    })
-    public static let series4 = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 156.0 / 255, green: 150.0 / 255, blue: 139.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 110.0 / 255, green: 104.0 / 255, blue: 95.0 / 255, alpha: 1)
-    })
-    public static let series5 = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 180.0 / 255, green: 140.0 / 255, blue: 226.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 123.0 / 255, green: 77.0 / 255, blue: 184.0 / 255, alpha: 1)
-    })
-    public static let engagedFill = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 52.0 / 255, green: 199.0 / 255, blue: 89.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 52.0 / 255, green: 199.0 / 255, blue: 89.0 / 255, alpha: 1)
-    })
-    public static let hazardFill = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 229.0 / 255, green: 83.0 / 255, blue: 75.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 255.0 / 255, green: 69.0 / 255, blue: 58.0 / 255, alpha: 1)
-    })
-    public static let rubber = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 76.0 / 255, green: 76.0 / 255, blue: 76.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 1)
-    })
-    public static let rubberShade = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 55.0 / 255, green: 55.0 / 255, blue: 55.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 227.0 / 255, green: 227.0 / 255, blue: 227.0 / 255, alpha: 1)
-    })
-    public static let ledOff = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255.0 / 255, green: 255.0 / 255, blue: 255.0 / 255, alpha: 0.07)
-            : NSColor(srgbRed: 0.0 / 255, green: 0.0 / 255, blue: 0.0 / 255, alpha: 0.08)
-    })
-    public static let metal = Color(nsColor: NSColor(srgbRed: 245.0 / 255, green: 245.0 / 255, blue: 245.0 / 255, alpha: 1))
-    public static let metalShade = Color(nsColor: NSColor(srgbRed: 112.0 / 255, green: 112.0 / 255, blue: 112.0 / 255, alpha: 1))
-    public static let console = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 34.0 / 255, green: 34.0 / 255, blue: 34.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 218.0 / 255, green: 218.0 / 255, blue: 218.0 / 255, alpha: 1)
-    })
-    public static let readout = Color(nsColor: NSColor(srgbRed: 14.0 / 255, green: 20.0 / 255, blue: 16.0 / 255, alpha: 1))
-    public static let onFill = Color(nsColor: NSColor(srgbRed: 18.0 / 255, green: 18.0 / 255, blue: 18.0 / 255, alpha: 1))
+    private static func dynamic(_ dr: CGFloat, _ dg: CGFloat, _ db: CGFloat, _ da: CGFloat,
+                                _ lr: CGFloat, _ lg: CGFloat, _ lb: CGFloat, _ la: CGFloat) -> Color {
+        let dark = NSColor(srgbRed: dr / 255, green: dg / 255, blue: db / 255, alpha: da)
+        let light = NSColor(srgbRed: lr / 255, green: lg / 255, blue: lb / 255, alpha: la)
+        return Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
+    }
+    private static func fixed(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat) -> Color {
+        Color(nsColor: NSColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: a))
+    }
+    public static let surfaceWindow = dynamic(21, 21, 21, 1, 245, 245, 245, 1)
+    public static let surfaceCard = dynamic(30, 30, 30, 1, 255, 255, 255, 1)
+    public static let surfaceCardHover = dynamic(37, 37, 37, 1, 247, 247, 247, 1)
+    public static let surfacePanel = dynamic(28, 28, 28, 1, 242, 242, 242, 1)
+    public static let glassFill = dynamic(38, 38, 38, 0.62, 248, 248, 248, 0.64)
+    public static let glassTint = dynamic(52, 52, 52, 0.75, 248, 248, 248, 0.72)
+    public static let glassHighlight = dynamic(255, 255, 255, 0.24, 255, 255, 255, 0.9)
+    public static let glassStroke = dynamic(255, 255, 255, 0.14, 0, 0, 0, 0.1)
+    public static let surfaceTile = dynamic(255, 255, 255, 0.06, 0, 0, 0, 0.04)
+    public static let surfaceTileHover = dynamic(255, 255, 255, 0.11, 0, 0, 0, 0.08)
+    public static let surfaceControl = dynamic(255, 255, 255, 0.2, 255, 255, 255, 1)
+    public static let controlShade = dynamic(255, 255, 255, 0.1, 240, 240, 240, 1)
+    public static let groove = dynamic(0, 0, 0, 0.4, 0, 0, 0, 0.13)
+    public static let track = dynamic(255, 255, 255, 0.13, 0, 0, 0, 0.1)
+    public static let knob = fixed(255, 255, 255, 1)
+    public static let knobShade = dynamic(220, 220, 220, 1, 226, 226, 226, 1)
+    public static let hairline = dynamic(255, 255, 255, 0.08, 0, 0, 0, 0.08)
+    public static let hairlineStrong = dynamic(255, 255, 255, 0.14, 0, 0, 0, 0.14)
+    public static let ink = dynamic(242, 242, 242, 1, 26, 26, 26, 1)
+    public static let inkSecondary = dynamic(150, 150, 150, 1, 102, 102, 102, 1)
+    public static let inkDisabled = dynamic(99, 99, 99, 1, 166, 166, 166, 1)
+    public static let accent = dynamic(10, 132, 255, 1, 0, 122, 255, 1)
+    public static let accentGloss = dynamic(79, 166, 255, 1, 74, 158, 255, 1)
+    public static let accentText = dynamic(74, 163, 255, 1, 0, 98, 204, 1)
+    public static let onAccent = fixed(255, 255, 255, 1)
+    public static let live = dynamic(52, 199, 89, 1, 26, 122, 51, 1)
+    public static let warn = dynamic(229, 154, 56, 1, 163, 86, 0, 1)
+    public static let danger = dynamic(229, 83, 75, 1, 196, 23, 12, 1)
+    public static let series1 = dynamic(79, 163, 227, 1, 0, 105, 159, 1)
+    public static let series2 = dynamic(138, 140, 245, 1, 82, 84, 196, 1)
+    public static let series3 = dynamic(74, 184, 168, 1, 14, 122, 109, 1)
+    public static let series4 = dynamic(156, 150, 139, 1, 110, 104, 95, 1)
+    public static let series5 = dynamic(180, 140, 226, 1, 123, 77, 184, 1)
+    public static let engagedFill = fixed(52, 199, 89, 1)
+    public static let hazardFill = dynamic(229, 83, 75, 1, 255, 69, 58, 1)
+    public static let rubber = dynamic(76, 76, 76, 1, 255, 255, 255, 1)
+    public static let rubberShade = dynamic(55, 55, 55, 1, 227, 227, 227, 1)
+    public static let ledOff = dynamic(255, 255, 255, 0.07, 0, 0, 0, 0.08)
+    public static let metal = fixed(245, 245, 245, 1)
+    public static let metalShade = fixed(112, 112, 112, 1)
+    public static let console = dynamic(34, 34, 34, 1, 218, 218, 218, 1)
+    public static let readout = fixed(14, 20, 16, 1)
+    public static let onFill = fixed(18, 18, 18, 1)
     /// Deprecated in 0.2.0: same value as `series1`. Use that instead.
-    public static let domainCpu = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 79.0 / 255, green: 163.0 / 255, blue: 227.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 0.0 / 255, green: 105.0 / 255, blue: 159.0 / 255, alpha: 1)
-    })
+    public static let domainCpu = series1
     /// Deprecated in 0.2.0: same value as `series2`. Use that instead.
-    public static let domainGpu = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 138.0 / 255, green: 140.0 / 255, blue: 245.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 82.0 / 255, green: 84.0 / 255, blue: 196.0 / 255, alpha: 1)
-    })
+    public static let domainGpu = series2
     /// Deprecated in 0.2.0: same value as `series3`. Use that instead.
-    public static let domainMemory = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 74.0 / 255, green: 184.0 / 255, blue: 168.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 14.0 / 255, green: 122.0 / 255, blue: 109.0 / 255, alpha: 1)
-    })
+    public static let domainMemory = series3
     /// Deprecated in 0.2.0: same value as `series4`. Use that instead.
-    public static let domainStorage = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 156.0 / 255, green: 150.0 / 255, blue: 139.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 110.0 / 255, green: 104.0 / 255, blue: 95.0 / 255, alpha: 1)
-    })
+    public static let domainStorage = series4
     /// Deprecated in 0.2.0: same value as `series5`. Use that instead.
-    public static let domainNetUp = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 180.0 / 255, green: 140.0 / 255, blue: 226.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 123.0 / 255, green: 77.0 / 255, blue: 184.0 / 255, alpha: 1)
-    })
+    public static let domainNetUp = series5
     /// Deprecated in 0.2.0: same value as `series4`. Use that instead.
-    public static let domainPower = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 156.0 / 255, green: 150.0 / 255, blue: 139.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 110.0 / 255, green: 104.0 / 255, blue: 95.0 / 255, alpha: 1)
-    })
+    public static let domainPower = series4
     /// Deprecated in 0.2.0: same value as `series5`. Use that instead.
-    public static let domainThermal = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 180.0 / 255, green: 140.0 / 255, blue: 226.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 123.0 / 255, green: 77.0 / 255, blue: 184.0 / 255, alpha: 1)
-    })
+    public static let domainThermal = series5
     /// Deprecated in 0.2.0: same value as `series5`. Use that instead.
-    public static let domainAudio = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 180.0 / 255, green: 140.0 / 255, blue: 226.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 123.0 / 255, green: 77.0 / 255, blue: 184.0 / 255, alpha: 1)
-    })
+    public static let domainAudio = series5
     /// Deprecated in 0.2.0: same value as `series3`. Use that instead.
-    public static let domainInput = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 74.0 / 255, green: 184.0 / 255, blue: 168.0 / 255, alpha: 1)
-            : NSColor(srgbRed: 14.0 / 255, green: 122.0 / 255, blue: 109.0 / 255, alpha: 1)
-    })
+    public static let domainInput = series3
     public static let space1: CGFloat = 4
     public static let space2: CGFloat = 8
     public static let space3: CGFloat = 12

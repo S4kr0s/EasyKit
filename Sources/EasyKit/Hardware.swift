@@ -10,6 +10,7 @@ private struct ControlInput: NSViewRepresentable {
     final class Surface: NSView {
         var input: ControlInput?
         private var lastPoint: CGPoint?
+        private var dragged = false
         override var acceptsFirstResponder: Bool { true }
         override func mouseDown(with event: NSEvent) {
             window?.makeFirstResponder(self)
@@ -18,18 +19,15 @@ private struct ControlInput: NSViewRepresentable {
             lastPoint = point
             if !event.modifierFlags.contains(.option) { input?.start(point, bounds.size) }
         }
-        private var dragged = false
         override func mouseDragged(with event: NSEvent) {
             guard let lastPoint else { return }
             let point = convert(event.locationInWindow, from: nil)
             input?.drag(point, lastPoint, bounds.size, event.modifierFlags.contains(.option))
-            self.lastPoint = point
-            dragged = true
+            self.lastPoint = point; dragged = true
         }
         override func mouseUp(with event: NSEvent) {
             if lastPoint != nil && !dragged && event.modifierFlags.contains(.option) { input?.reset() }
-            lastPoint = nil
-            dragged = false
+            lastPoint = nil; dragged = false
         }
         override func scrollWheel(with event: NSEvent) {
             if event.scrollingDeltaY != 0 { input?.nudge(event.scrollingDeltaY.sign == .minus ? -1 : 1) }
@@ -47,18 +45,13 @@ private struct ControlInput: NSViewRepresentable {
 }
 
 public struct MixerVolumeSlider: View {
-    let name: String
+    let name: String, db: Double, defaultValue: Double
     @Binding var volume: Double
-    let db: Double
-    let defaultValue: Double
     @Environment(\.locale) private var locale
 
     /// Volume in percentage points (0–200). Level is the measured signal in dBFS.
     public init(_ name: String, volume: Binding<Double>, levelDB: Double, defaultValue: Double = 100) {
-        self.name = name
-        _volume = volume
-        db = levelDB
-        self.defaultValue = defaultValue
+        self.name = name; _volume = volume; db = levelDB; self.defaultValue = defaultValue
     }
     private func set(_ value: Double) { volume = value.clamped(0...200) }
     private func position(_ point: CGPoint, _ size: CGSize) {
@@ -84,34 +77,23 @@ public struct MixerVolumeSlider: View {
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }.frame(height: T.controlHeight)
                 .overlay(ControlInput(reset: { set(defaultValue) }, start: position,
-                                      drag: { point, _, size, _ in position(point, size) },
-                                      nudge: { set(volume + $0) }))
+                                      drag: { p, _, s, _ in position(p, s) }, nudge: { set(volume + $0) }))
         }.accessibilityRepresentation { Slider(value: $volume, in: 0...200, step: 1) { Text(name) } }
     }
 }
 
 public struct Knob: View {
-    let name: String
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    let defaultValue: Double
-    let bipolar: Bool
-    let color: Color
-    let step: Double
+    let name: String, range: ClosedRange<Double>, defaultValue: Double, bipolar: Bool, color: Color, step: Double
     let display: (Double) -> String
+    @Binding var value: Double
 
     public init(_ name: String, value: Binding<Double>, in range: ClosedRange<Double>, defaultValue: Double,
                 bipolar: Bool = false, color: Color = EasyTokens.accentText, step: Double = 1,
                 display: @escaping (Double) -> String) {
-        precondition(range.upperBound > range.lowerBound && step > 0)
-        self.name = name
-        _value = value
-        self.range = range
-        self.defaultValue = defaultValue
-        self.bipolar = bipolar
-        self.color = color
-        self.step = step
-        self.display = display
+        let safe: ClosedRange<Double> = range.lowerBound.isFinite && range.upperBound.isFinite && range.upperBound > range.lowerBound
+            ? range : (range.lowerBound.isFinite ? range.lowerBound...(range.lowerBound + 1) : 0...1)
+        self.name = name; _value = value; self.range = safe; self.defaultValue = defaultValue.clamped(safe)
+        self.bipolar = bipolar; self.color = color; self.step = step.isFinite && step > 0 ? step : 1; self.display = display
     }
     private func set(_ newValue: Double) { value = newValue.clamped(range) }
     public var body: some View {
@@ -120,19 +102,16 @@ public struct Knob: View {
         let origin = bipolar ? 0.375 : 0
         VStack(spacing: T.space1) {
             ZStack {
-                Circle().inset(by: 2).trim(from: 0, to: 0.75).stroke(T.groove, lineWidth: 4)
-                    .rotationEffect(.degrees(135))
+                Circle().inset(by: 2).trim(from: 0, to: 0.75).stroke(T.groove, lineWidth: 4).rotationEffect(.degrees(135))
                 Circle().inset(by: 2).trim(from: min(origin, fraction * 0.75), to: max(origin, fraction * 0.75))
                     .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(135))
                 Circle().fill(LinearGradient(colors: [T.rubber, T.rubberShade], startPoint: .top, endPoint: .bottom))
                     .frame(width: T.controlHeight, height: T.controlHeight).shadow(radius: 2, y: 1)
-                Capsule().fill(T.knob).frame(width: 2, height: 7).offset(y: -6)
-                    .rotationEffect(.degrees(-135 + 270 * fraction))
+                Capsule().fill(T.knob).frame(width: 2, height: 7).offset(y: -6).rotationEffect(.degrees(-135 + 270 * fraction))
             }.frame(width: T.rotarySize, height: T.rotarySize)
                 .overlay(ControlInput(reset: { set(defaultValue) }, start: { _, _ in },
-                                      drag: { point, last, _, fine in
-                                          set(value + (point.y - last.y) * span / (fine ? 1000 : 100))
-                                      }, nudge: { set(value + $0 * step) }))
+                                      drag: { p, last, _, fine in set(value + (p.y - last.y) * span / (fine ? 1000 : 100)) },
+                                      nudge: { set(value + $0 * step) }))
             Text(name).font(T.label)
             Text(display(value)).font(T.hint).monospacedDigit().foregroundStyle(T.inkSecondary)
         }.accessibilityRepresentation { Slider(value: $value, in: range, step: step) { Text(name) } }
@@ -140,20 +119,18 @@ public struct Knob: View {
 }
 
 public struct Fader: View {
-    let name: String
+    let name: String, range: ClosedRange<Double>
     @Binding var db: Double
-    let range: ClosedRange<Double>
     @Environment(\.locale) private var locale
+    private let height: CGFloat = 196, capHeight: CGFloat = 44
+
     public init(_ name: String, decibels: Binding<Double>, in range: ClosedRange<Double> = -60...12) {
-        precondition(range.lowerBound < 0 && range.upperBound > 0)
-        self.name = name
-        _db = decibels
-        self.range = range
+        let lower = range.lowerBound.isFinite && range.lowerBound < 0 ? range.lowerBound : -60
+        let upper = range.upperBound.isFinite && range.upperBound > 0 ? range.upperBound : 12
+        self.name = name; _db = decibels; self.range = lower...upper
     }
-    private let height: CGFloat = 196
-    private let capHeight: CGFloat = 44
     private func position(_ point: CGPoint, _ size: CGSize) {
-        let t = ((point.y - capHeight / 2) / (size.height - capHeight)).clamped(0...1)
+        let t = ((point.y - capHeight / 2) / max(1, size.height - capHeight)).clamped(0...1)
         db = t < 0.75 ? range.lowerBound * (1 - t / 0.75) : range.upperBound * (t - 0.75) / 0.25
     }
     public var body: some View {
@@ -162,19 +139,17 @@ public struct Fader: View {
         VStack(spacing: T.space1) {
             ZStack {
                 VStack {
-                    ForEach(0..<13) { index in
+                    ForEach(0..<13) { i in
                         Rectangle().fill(T.hairlineStrong).frame(height: 1)
-                        if index < 12 { Spacer(minLength: 0) }
+                        if i < 12 { Spacer(minLength: 0) }
                     }
                 }.padding(.vertical, 4)
                 Capsule().fill(T.groove).frame(width: 4)
                 RoundedRectangle(cornerRadius: 5)
-                    .fill(LinearGradient(stops: [.init(color: T.metal, location: 0),
-                                                 .init(color: T.metalShade, location: 0.46),
-                                                 .init(color: T.metal, location: 0.49),
-                                                 .init(color: T.metal, location: 0.51),
-                                                 .init(color: T.metalShade, location: 0.54),
-                                                 .init(color: T.metal, location: 1)], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(stops: [.init(color: T.metal, location: 0), .init(color: T.metalShade, location: 0.46),
+                                                 .init(color: T.metal, location: 0.49), .init(color: T.metal, location: 0.51),
+                                                 .init(color: T.metalShade, location: 0.54), .init(color: T.metal, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
                     .frame(width: T.faderCap, height: capHeight).shadow(radius: 2, y: 2)
                     .offset(y: (0.5 - t) * (height - capHeight))
             }.frame(width: 34, height: height)
@@ -187,14 +162,11 @@ public struct Fader: View {
 }
 
 public struct ToggleButton: View {
-    let name: String
+    let name: String, confirmation: String?
     @Binding var isOn: Bool
-    let confirmation: String?
     @State private var confirming = false
     public init(_ name: String, isOn: Binding<Bool>, hazardConfirmation: String? = nil) {
-        self.name = name
-        _isOn = isOn
-        confirmation = hazardConfirmation
+        self.name = name; _isOn = isOn; confirmation = hazardConfirmation
     }
     public var body: some View {
         let lit = confirmation == nil ? T.engagedFill : T.hazardFill

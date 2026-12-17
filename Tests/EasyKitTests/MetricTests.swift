@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import EasyKit
+@testable import EasyKit
 
 @Test(arguments: ["de", "en"])
 func formatsEveryUnit(language: String) {
@@ -51,4 +51,44 @@ private let englishOnGerman = MetricFormat.appLocale(language: "en", regionOf: L
     #expect(MetricFormat.compactPercent(97, locale: englishOnGerman) == "97%")
     #expect(MetricFormat.compactPercent(99.6, locale: englishOnGerman) == "100%")
     #expect(MetricFormat.compactPercent(17, locale: Locale(identifier: "de_DE")) == "17%")
+}
+
+@Test func cachesAppLocaleAndInvalidatesOnLocaleChange() {
+    _ = MetricFormat.appLocale
+    let baseline = MetricFormat.localeBuildCount
+    for _ in 0..<100 { _ = MetricFormat.appLocale }
+    #expect(MetricFormat.localeBuildCount == baseline, "repeated reads hit the cached Locale")
+
+    NotificationCenter.default.post(name: NSLocale.currentLocaleDidChangeNotification, object: nil)
+    _ = MetricFormat.appLocale
+    let afterReset = MetricFormat.localeBuildCount
+    #expect(afterReset == baseline + 1, "currentLocaleDidChangeNotification invalidates the cache")
+
+    for _ in 0..<100 { _ = MetricFormat.appLocale }
+    #expect(MetricFormat.localeBuildCount == afterReset)
+}
+
+@Test func fastPathMatchesFoundationAcrossEdgeCases() {
+    let locales = [Locale(identifier: "en_US"), Locale(identifier: "de_DE"), englishOnGerman,
+                   Locale(identifier: "fr_FR"), Locale(identifier: "ar_SA")]
+    let samples: [Double] = [0, -0.0, -0.001, -0.04, -0.06, 0.05, 0.15, 1.25, 1.35, 4.985, -4.985,
+                             999.94, 999.95, 1000.0, 12_345.67, .nan, .infinity, -.infinity]
+    for locale in locales {
+        for v in samples {
+            for (unit, decimals) in [(MetricUnit.percent, 0), (.celsius, 0), (.watts, 1), (.decibels, 1), (.gigabytes, 2)] {
+                let expected = v.formatted(.number.locale(locale).precision(.fractionLength(decimals))) + " " + unit.rawValue
+                #expect(MetricFormat.value(v, unit, locale: locale) == expected, "\(locale.identifier) \(v) \(unit)")
+            }
+            let compactExpected = v.formatted(.number.locale(locale).precision(.fractionLength(0))) + "%"
+            #expect(MetricFormat.compactPercent(v, locale: locale) == compactExpected, "\(locale.identifier) \(v)")
+        }
+        for s in [0.0, 0.5, 42, 60, 61, 3600, 3605, 3665, 86_400, 86_405, 86_465, 90_005, 405_000, 86_400_000] {
+            for u in [1, 2, 3, 4] {
+                let expected = Duration.seconds(s).formatted(
+                    .units(allowed: [.days, .hours, .minutes, .seconds], width: .narrow,
+                           maximumUnitCount: u, fractionalPart: .hide(rounded: .down)).locale(locale))
+                #expect(MetricFormat.duration(s, units: u, locale: locale) == expected, "\(locale.identifier) \(s)s u=\(u)")
+            }
+        }
+    }
 }
