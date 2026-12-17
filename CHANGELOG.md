@@ -2,6 +2,11 @@
 
 EasyKit follows [semantic versioning](https://semver.org). Apps pin an exact version.
 
+## 1.0.1
+
+- Lower CPU and memory overhead across shared components: 0 Hz idle `Meter`, cached `MetricFormat` fast paths, deferred Sparkle `SPUUpdater.start()`, and lazy loading of `THIRD_PARTY_NOTICES.md`.
+- Hardened runtime safety (eliminated force-unwraps/runtime traps) and streamlined internal implementation with full public API and visual token parity.
+
 ## 1.0.0
 
 - New `EasyUpdater` product: Sparkle 2.10 with `AppUpdater` (a "Check for Updates…" menu item, the
