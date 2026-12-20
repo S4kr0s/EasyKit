@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
-import EasyKit
+@testable import EasyKit
 
 private func rgba(_ color: Color, _ appearance: NSAppearance.Name) throws -> [Int] {
     var channels: [Int] = []
@@ -141,4 +141,79 @@ private func rgba(_ color: Color, _ appearance: NSAppearance.Name) throws -> [In
     #expect(six - two == 4 * (40 + Int(EasyTokens.space2)))
     #expect(try height(panel(rows: 6, cap: 100)) == two - (2 * 40 + Int(EasyTokens.space2)) + 100)
     #expect(try height(panel(rows: 6), proposed: 250) == 250)
+}
+
+@Test @MainActor func ringGaugeAndSparklineAreEquatableAndHandleEdgeCases() throws {
+    #expect(RingGauge(percent: 50, color: EasyTokens.series1) == RingGauge(percent: 50, color: EasyTokens.series1))
+    #expect(RingGauge(percent: 50, color: EasyTokens.series1) != RingGauge(percent: 60, color: EasyTokens.series1))
+    #expect(RingGauge(percent: 50, color: EasyTokens.series1, size: .small) != RingGauge(percent: 50, color: EasyTokens.series1, size: .large))
+    #expect(Sparkline([1, 2, 3], color: EasyTokens.series1) == Sparkline([1, 2, 3], color: EasyTokens.series1))
+    #expect(Sparkline([1, 2, 3], color: EasyTokens.series1, filled: true) != Sparkline([1, 2, 3], color: EasyTokens.series1))
+    // Single-point runs, all-NaN, empty and flat lines render cleanly without intermediate arrays.
+    for samples in [[], [1.0], [.nan, .nan], [5.0, 5, 5], [0.0, .nan, 1, 2, .nan, 3]] {
+        let (img, _) = try render(Sparkline(samples, color: EasyTokens.series1, height: 32, filled: true).frame(width: 100))
+        #expect(img.width == 100 && img.height == 32)
+    }
+}
+
+@Test @MainActor func meterSegmentsCanvasAndBoundedPeakDecaySchedule() throws {
+    let t0 = Date(timeIntervalSinceReferenceDate: 10_000)
+    let start = t0.addingTimeInterval(1.5)
+    let end = start.addingTimeInterval(1.0) // 20 dB drop at 20 dB/s = 1.0 s decay
+    let schedule = PeakDecaySchedule(decayStart: start, decayEnd: end)
+    let dates = schedule.entries(from: t0, mode: .normal)
+    // Zero ticks during the 1.5 s hold: jumps straight from t0 to decayStart, then ends at decayEnd.
+    #expect(dates.first == t0)
+    #expect(dates.count >= 2 && dates[1] == start)
+    #expect(dates.last == end)
+    #expect(dates.count <= 14)
+    #expect(schedule.entries(from: end.addingTimeInterval(1), mode: .normal) == [end.addingTimeInterval(1)])
+
+    #expect(Meter.heldPeak(db: -30, peak: -10, peakDate: t0, at: t0.addingTimeInterval(1.4)) == -10)
+    #expect(Meter.heldPeak(db: -30, peak: -10, peakDate: t0, at: t0.addingTimeInterval(2.0)) == -20)
+    #expect(Meter.heldPeak(db: -30, peak: -10, peakDate: t0, at: t0.addingTimeInterval(3.0)) == -30)
+
+    let (img, pixels) = try render(Meter(decibels: -3, style: .segments))
+    #expect(img.width == 8 && img.height == 82)
+    #expect(pixels.contains { $0 > 0 })
+}
+
+@Test @MainActor func knobAndFaderClampInvalidRangesWithoutTrapping() throws {
+    var knobVal = 5.0
+    let knobBinding = Binding(get: { knobVal }, set: { knobVal = $0 })
+    for (range, step) in [(0.0...0.0, 0.0), (5.0...5.0, -2.0), (-.infinity...10.0, .nan)] {
+        let knob = Knob("Pan", value: knobBinding, in: range, defaultValue: 0, step: step) { "\($0)" }
+        #expect(knob.range.upperBound > knob.range.lowerBound)
+        #expect(knob.step > 0)
+        _ = try render(knob)
+    }
+
+    var dbVal = 0.0
+    let faderBinding = Binding(get: { dbVal }, set: { dbVal = $0 })
+    for range in [0.0...12.0, -60.0...0.0, 1.0...5.0, -.infinity...Double.infinity] {
+        let fader = Fader("Gain", decibels: faderBinding, in: range)
+        #expect(fader.range.lowerBound < 0 && fader.range.upperBound > 0)
+        _ = try render(fader)
+    }
+}
+
+@Test @MainActor func floatingPanelCleansUpOnDeinit() async throws {
+    let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    defer { NSStatusBar.system.removeStatusItem(statusItem) }
+    guard let button = statusItem.button else { return }
+
+    weak var weakController: FloatingPanelController?
+    autoreleasepool {
+        let controller = FloatingPanelController { Text("Panel") }
+        weakController = controller
+        controller.show(relativeTo: button)
+        #expect(controller.activeMonitorCount > 0)
+        controller.close()
+        #expect(controller.activeMonitorCount == 0)
+        // Also open again and drop without calling close() to exercise Teardown.deinit.
+        controller.show(relativeTo: button)
+        #expect(controller.activeMonitorCount > 0)
+    }
+    for _ in 0..<20 where weakController != nil { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(weakController == nil, "FloatingPanelController deallocates cleanly with no retain cycles")
 }

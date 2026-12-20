@@ -1,4 +1,5 @@
 import AppKit
+import EasyTestSupport
 import Foundation
 import os
 import Testing

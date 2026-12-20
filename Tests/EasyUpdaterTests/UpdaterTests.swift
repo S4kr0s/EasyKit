@@ -1,4 +1,5 @@
 import AppKit
+import EasyTestSupport
 import Foundation
 import SwiftUI
 import Testing
@@ -20,13 +21,6 @@ import Testing
     init(defaults: UserDefaults) { self.defaults = defaults }
     func checkForUpdates() { checks += 1 }
     func observe(_ change: @escaping @MainActor () -> Void) { self.change = change }
-}
-
-/// Chooses the menu item the way a click does: AppKit validates it, then sends its action to its target.
-@MainActor func choose(_ item: NSMenuItem) {
-    guard item.isEnabled, let action = item.action else { return }
-    if let validator = item.target as? NSMenuItemValidation, !validator.validateMenuItem(item) { return }
-    NSApplication.shared.sendAction(action, to: item.target, from: item)
 }
 
 @Suite @MainActor struct UpdaterTests {
@@ -185,7 +179,7 @@ import Testing
         #expect(updater.version.display == "1.0.0 (5)")
     }
 
-    @Test func sparkleRunsForTheBundleItWasGiven() throws {
+    @Test func sparkleRunsForTheBundleItWasGiven() async throws {
         let id = "de.sakros.EasyKitTests.Configured"
         let root = FileManager.default.temporaryDirectory.appending(path: "EasyUpdater \(UUID().uuidString)")
         let app = root.appending(path: "Configured.app")
@@ -206,8 +200,28 @@ import Testing
         let updater = AppUpdater(bundle: bundle)
         #expect(updater.isAvailable)
         let sparkle = try #require(updater.driver as? SparkleDriver)
+        #expect(!sparkle.hasStarted, "SPUUpdater.start() is deferred off synchronous init")
         #expect(sparkle.updater.hostBundle.bundleURL.standardizedFileURL == app.standardizedFileURL)
         #expect(!updater.sendsSystemProfile)
+        // Automatic checks work even before deferred start fires, and start completes on the next run-loop turn.
+        updater.automaticallyChecksForUpdates = true
+        #expect(updater.automaticallyChecksForUpdates)
+        for _ in 0..<50 where !sparkle.hasStarted { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(sparkle.hasStarted, "deferred Sparkle startup runs on the next main run-loop turn")
+    }
+
+    @Test func sparkleDelegateHandlesOffMainCallbackSafely() async {
+        let delegate = SparkleDelegate()
+        let activated = await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                #expect(!Thread.isMainThread)
+                delegate.bringUpdateAlertToFront(handleShowingUpdate: true, userInitiated: false) {
+                    #expect(Thread.isMainThread)
+                    continuation.resume(returning: true)
+                }
+            }
+        }
+        #expect(activated)
     }
 
     @Test func theTestHostHasNoFeedSoSparkleStaysOff() {

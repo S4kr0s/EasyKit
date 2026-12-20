@@ -50,3 +50,13 @@ import EasyKit
     #expect(try !launch())
     #expect(events == afterFirst)
 }
+
+@Test @MainActor func sameDomainIsSafeNoOp() throws {
+    let domain = "test.same.\(UUID().uuidString)"
+    defer { UserDefaults.standard.removePersistentDomain(forName: domain) }
+    var steps: [String] = []
+    let ran = try LegacyMigration.run(oldDomain: domain, newDomain: domain, observe: { steps.append($0) })
+    #expect(!ran)
+    #expect(steps.isEmpty)
+    #expect(UserDefaults.standard.persistentDomain(forName: domain) == nil)
+}
