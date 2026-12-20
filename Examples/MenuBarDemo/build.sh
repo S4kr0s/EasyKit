@@ -33,6 +33,9 @@ printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//
 [ "${ALLOW_LOCAL_FEED:-0}" = 1 ] && /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$plist"
 ts=(); [ "$release" = 1 ] && ts=(--timestamp)
 ../../Scripts/embed-sparkle.sh "$app" --sign "$identity" ${ts[@]+"${ts[@]}"} --framework "$bin/Sparkle.framework"
-codesign --force --options runtime ${ts[@]+"${ts[@]}"} --sign "$identity" "$app"
+# Hardened runtime only with a real identity: an ad hoc app under it refuses the ad hoc Sparkle.framework at launch
+# (dyld: "different Team IDs", neither has one). Notarization, the reason for the hardened runtime, needs an identity anyway.
+rt=(--options runtime); [ "$identity" = - ] && rt=()
+codesign --force ${rt[@]+"${rt[@]}"} ${ts[@]+"${ts[@]}"} --sign "$identity" "$app"
 codesign --verify --deep --strict "$app"
 rm -rf "$final"; mv "$app" "$final"; echo "Built $final ($version, build $build)"
