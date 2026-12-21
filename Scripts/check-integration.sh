@@ -36,9 +36,14 @@ same_ents() { local a b; a="$(ents "$1")"; b="$(ents "$2")"; [[ -n "$a" && -n "$
 check "Downloader.xpc keeps Sparkle's entitlements" same_ents "$app/Contents/Frameworks/Sparkle.framework" "$shipped"
 
 sign="${identity:--}"
-check "embed-sparkle rerun (default framework path)" sh -c "cd '$demo' && '$root/Scripts/embed-sparkle.sh' '$app' --sign '$sign' && codesign --force --options runtime --sign '$sign' '$app'"
+# Hardened runtime only with a real identity, as in build.sh: an ad hoc app under it refuses its ad hoc Sparkle.framework.
+rt="--options runtime"; [ "$sign" = - ] && rt=""
+check "embed-sparkle rerun (default framework path)" sh -c "cd '$demo' && '$root/Scripts/embed-sparkle.sh' '$app' --sign '$sign' && codesign --force $rt --sign '$sign' '$app'"
 check "rerun keeps one rpath" test "$(rpaths "$bin")" = 1
 check "still valid after rerun" codesign --verify --deep --strict "$app"
+# The rerun re-signs the app: it must still start (stderr kept, so a dyld refusal shows in the failure).
+launches() { local out; out="$("$bin" -AppleLanguages "(en)" -MenuBarDemoPrintMenu YES)" && [ "$(printf '%s\n' "$out" | tr '\n' '|')" = "About MenuBarDemo|Copy Diagnostics|" ]; }
+check "app still launches after rerun" launches
 refuses "missing framework fails clearly" "Sparkle.framework not found" "$root/Scripts/embed-sparkle.sh" "$app" --sign - --framework "$tmp/nope/Sparkle.framework"
 refuses "not an app bundle fails" "not an app bundle" "$root/Scripts/embed-sparkle.sh" "$tmp" --sign -
 refuses "--sign is required" "--sign <identity> is required" "$root/Scripts/embed-sparkle.sh" "$app"
